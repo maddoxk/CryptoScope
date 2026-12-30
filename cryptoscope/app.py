@@ -21,6 +21,7 @@ from cryptoscope.data.cryptopanic import CryptoPanicProvider
 from cryptoscope.data.derivatives import DerivativesProvider
 from cryptoscope.data.etherscan import EtherscanProvider
 from cryptoscope.data.fear_greed import FearGreedProvider
+from cryptoscope.data.assetfeed import AssetFeedProvider
 from cryptoscope.data.lunarcrush import LunarCrushProvider
 from cryptoscope.data.reddit import RedditProvider
 from cryptoscope.data.symbol_map import coingecko_to_binance
@@ -83,6 +84,7 @@ class CryptoScopeApp:
         currency = self.config["general"].get("currency", "usd")
         self.coingecko = CoinGeckoProvider(api_key=api_keys.get("coingecko", ""), currency=currency)
         self.fear_greed = FearGreedProvider()
+        self.assetfeed = AssetFeedProvider()
         self.cryptopanic = CryptoPanicProvider(api_key=api_keys.get("cryptopanic", ""))
         self.lunarcrush = LunarCrushProvider(api_key=api_keys.get("lunarcrush", ""))
         self.reddit = RedditProvider()
@@ -256,6 +258,10 @@ class CryptoScopeApp:
                 logger.warning("Social metrics fetch failed: %s", e)
                 errors.append(self._classify_error(e, "LunarCrush"))
 
+        async def _fetch_crowd():
+            symbols = [t.symbol for t in self.layout.tickers]
+            sv.crowd = await self.assetfeed.fetch_crowd(symbols)
+
         async def _fetch_reddit():
             try:
                 sv.reddit_summary = await self.reddit.fetch_sentiment()
@@ -278,6 +284,7 @@ class CryptoScopeApp:
             _fetch_fear_greed(),
             _fetch_news(),
             _fetch_social(),
+            _fetch_crowd(),
             _fetch_reddit(),
             _fetch_trends(),
             return_exceptions=True,
@@ -898,6 +905,7 @@ class CryptoScopeApp:
                 finally:
                     await self.coingecko.close()
                     await self.fear_greed.close()
+                    await self.assetfeed.close()
                     await self.cryptopanic.close()
                     await self.lunarcrush.close()
                     await self.binance.close()

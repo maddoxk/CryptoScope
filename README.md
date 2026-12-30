@@ -154,6 +154,9 @@ All providers use free-tier APIs. API keys are optional but recommended for high
 | [LunarCrush](https://lunarcrush.com/developers/api) | Social mentions, engagement, galaxy score | Optional |
 | [Reddit](https://www.reddit.com) | Subreddit post volume and keyword sentiment | No |
 | [Google Trends](https://trends.google.com) | Search interest and spike detection | No |
+| [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=CryptoScope) | Daily crowd sentiment from public posts | `ASSETFEED_API_KEY` |
+
+With `ASSETFEED_API_KEY` set in the environment, the sentiment view (`F2`) gets a **Crowd Sentiment** panel for the first five watchlist coins: index value, reading (Very bearish to Very bullish) and a sparkline of the last 7 days, which can end the day before yesterday. On the free AssetFeed plan, history covers 7 days. Answers are cached for 30 minutes. The panel is information only and is not a trading signal. Without the key nothing is requested and the view is unchanged.
 
 ---
 
@@ -171,6 +174,7 @@ cryptoscope/
 │   ├── binance.py          # REST + WebSocket ticker, klines, order book
 │   ├── symbol_map.py       # CoinGecko ID → Binance symbol mapping
 │   ├── fear_greed.py       # Fear & Greed Index
+│   ├── assetfeed.py        # Crowd sentiment (optional)
 │   ├── cryptopanic.py      # News aggregation
 │   ├── lunarcrush.py       # Social engagement metrics
 │   ├── reddit.py           # Subreddit sentiment analysis
