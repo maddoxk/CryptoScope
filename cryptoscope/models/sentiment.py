@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 
 
 @dataclass
@@ -70,6 +70,26 @@ class SocialMetrics:
     sentiment_bullish_pct: float = 0.0
     galaxy_score: float = 0.0
     timestamp: datetime = field(default_factory=datetime.now)
+
+
+@dataclass
+class CrowdSentiment:
+    """AssetFeed crowd sentiment for a coin. ``note`` says why a value is missing."""
+
+    symbol: str
+    value: float | None = None
+    label: str = ""
+    as_of: date | None = None
+    series: list[float] = field(default_factory=list)
+    note: str = ""
+
+    @property
+    def color(self) -> str:
+        if self.label.endswith("ullish"):
+            return "green"
+        if self.label.endswith("earish"):
+            return "red"
+        return "grey50"
 
 
 @dataclass

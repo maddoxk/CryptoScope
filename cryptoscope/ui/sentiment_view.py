@@ -9,6 +9,7 @@ from rich.table import Table
 from rich.text import Text
 
 from cryptoscope.models.sentiment import (
+    CrowdSentiment,
     FearGreedEntry,
     NewsItem,
     SocialMetrics,
@@ -16,6 +17,19 @@ from cryptoscope.models.sentiment import (
 )
 from cryptoscope.ui.panels import VIEW_SENTIMENT, build_footer, build_header
 import cryptoscope.ui.themes as _themes
+
+
+SPARKS = "▁▂▃▄▅▆▇█"
+
+
+def _sparkline(values: list[float]) -> str:
+    """Block characters scaled between the lowest and highest of the shown days."""
+    if not values:
+        return ""
+    low, high = min(values), max(values)
+    if high == low:
+        return SPARKS[3] * len(values)
+    return "".join(SPARKS[round((v - low) / (high - low) * (len(SPARKS) - 1))] for v in values)
 
 
 class SentimentView:
@@ -36,6 +50,7 @@ class SentimentView:
         self.social_metrics: list[SocialMetrics] = []
         self.trending_topics: list[TrendingTopic] = []
         self.reddit_summary: dict = {}
+        self.crowd: list[CrowdSentiment] = []
         self.news_scroll_offset: int = 0
         self.tickers = []  # for header ticker tape
         self.last_update = None
@@ -78,8 +93,16 @@ class SentimentView:
         left["trending"].update(self._build_trending_panel())
         body["left"].update(left)
 
-        # Center: Social Buzz + Reddit
-        body["center"].update(self._build_social_panel())
+        # Center: Social Buzz + Reddit, and crowd sentiment when an AssetFeed key is set
+        if self.crowd:
+            center = Layout()
+            center.split_column(
+                Layout(self._build_social_panel(), name="social"),
+                Layout(self._build_crowd_panel(), name="crowd", size=len(self.crowd) + 4),
+            )
+            body["center"].update(center)
+        else:
+            body["center"].update(self._build_social_panel())
 
         # Right: News feed
         body["right"].update(self._build_news_panel())
@@ -209,6 +232,38 @@ class SentimentView:
         return Panel(
             inner,
             title="[bold grey70]Social Buzz[/bold grey70]",
+            box=_themes.BOX_DEFAULT,
+            border_style=_themes.BORDER_DIM,
+        )
+
+    def _build_crowd_panel(self) -> Panel:
+        """AssetFeed crowd sentiment: latest value, label and the last 7 days."""
+        table = Table(show_header=True, header_style="bold grey70", box=None, expand=True,
+                      pad_edge=False)
+        table.add_column("Coin", no_wrap=True)
+        table.add_column("Now", justify="right", no_wrap=True)
+        table.add_column("Reading", no_wrap=True)
+        table.add_column("7d", no_wrap=True)
+
+        for row in self.crowd:
+            symbol = Text(row.symbol, style="bold bright_white")
+            if row.value is None:
+                table.add_row(symbol, "---", Text(row.note, style="grey50"), "")
+            else:
+                table.add_row(
+                    symbol,
+                    f"{row.value:g}",
+                    Text(row.label, style=row.color),
+                    Text(_sparkline(row.series), style=row.color),
+                )
+
+        days = [row.as_of for row in self.crowd if row.as_of]
+        as_of = f" to {max(days):%b %d}" if days else ""
+        table.caption = "public posts, not a signal"
+        return Panel(
+            table,
+            title="[bold grey70]Crowd Sentiment[/bold grey70]",
+            subtitle=f"[grey42]AssetFeed{as_of}[/grey42]",
             box=_themes.BOX_DEFAULT,
             border_style=_themes.BORDER_DIM,
         )
